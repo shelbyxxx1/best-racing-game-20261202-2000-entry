@@ -220,7 +220,14 @@ function drawResults(ctx,game) {
   text(ctx,game.championship?'CHAMPIONSHIP':'RACE CLASSIFICATION',640,119,10,'#76dcd2','700','center');
   text(ctx,game.championship?'HARBOUR TROPHY':'FINISH',640,164,31,COLORS.paper,'700','center');
   text(ctx,game.track.name.toUpperCase(),640,188,10,'#8ca9a1','600','center');
-  const finishProjection=(car)=>car.finishTime??(game.raceTime+Math.max(0,3*game.track.length-car.progress)/Math.max(10,car.speed));
+  const finishProjection=(car)=>{
+    const completedLaps=car.lapTimes.reduce((total,lapTime)=>total+lapTime,0);
+    if(car.finished&&car.lapTimes.length>=3)return completedLaps;
+    if(car.finished&&Number.isFinite(car.finishTime))return Math.max(car.finishTime,completedLaps);
+    const nearest=game.track.nearest(car,car.nearestIndex);
+    const remainingDistance=Math.max(0,(3-car.lap)*game.track.length-nearest.along);
+    return game.raceTime+remainingDistance/Math.max(10,car.speed);
+  };
   const sorted=[...game.cars].sort((a,b)=>finishProjection(a)-finishProjection(b));
   const winnerTime=finishProjection(sorted[0]);
   sorted.forEach((car,index)=>{
@@ -229,8 +236,10 @@ function drawResults(ctx,game) {
     text(ctx,String(index+1).padStart(2,'0'),402,y,12,'#83aaa1','700','left','monospace');
     ctx.fillStyle=car.color;ctx.beginPath();ctx.arc(444,y-4,4,0,Math.PI*2);ctx.fill();
     text(ctx,car.name,460,y,13,COLORS.paper,'700');
+    text(ctx,Number.isFinite(car.bestLap)?`BEST ${formatTime(car.bestLap)}`:'BEST --',460,y+12,8,'#819d95','500','left','monospace');
     const time=finishProjection(car);
-    const result=index===0?formatTime(time):`+${Math.max(0,time-winnerTime).toFixed(3)}`;
+    const projected=!car.finished;
+    const result=index===0?`${projected?'~':''}${formatTime(time)}`:`${projected?'~':''}+${Math.max(0,time-winnerTime).toFixed(3)}`;
     text(ctx,result,870,y,12,index===0?'#baf4e5':'#b1c4ba','600','right','monospace');
   });
   const player=game.cars[0];

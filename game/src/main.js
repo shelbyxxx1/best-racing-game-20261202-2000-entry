@@ -1,6 +1,6 @@
 import { WIDTH, HEIGHT } from './config.js';
 import { createTrack } from './track.js';
-import { createCars, stepCars } from './car.js';
+import { createCars, stepCars, aiControls } from './car.js';
 import { createAudio } from './audio.js';
 import { createRenderer } from './render.js';
 
@@ -24,6 +24,9 @@ function prepareTrack(index) {
   game.trackIndex=index%3;
   game.track=createTrack(game.trackIndex,seed);
   game.cars=createCars(game.track);
+  if(game.shotName==='race'||game.shotName==='finish'){
+    Object.assign(game.cars[0],{skill:0.96,line:0,aggression:0.64});
+  }
   game.raceTime=0;game.countdownElapsed=0;game.countdownBeat=-1;
   game.resultsHandled=false;game.wrongWay=0;game.lastProgress=0;
   game.flash='';game.flashUntil=0;
@@ -88,15 +91,9 @@ function simulationStep(dt) {
   if(game.state!=='RACE')return;
   game.raceTime+=dt;
   const oldProgress=game.cars[0].progress;
-  const scripted=game.shot?{steer:0,throttle:1}:playerControls();
-  if(game.shot) {
-    const car=game.cars[0],near=game.track.nearest(car,car.nearestIndex);
-    const target=game.track.pointAt(near.along+20+car.speed*.58,0);
-    const desired=Math.atan2(target.y-car.y,target.x-car.x);
-    const delta=Math.atan2(Math.sin(desired-car.heading),Math.cos(desired-car.heading));
-    scripted.steer=Math.max(-1,Math.min(1,delta*1.7));
-    scripted.throttle=car.speed<27?1:-1;
-  }
+  const scripted=game.shot
+    ? aiControls(game.cars[0],game.cars,game.track,game.cars[0].progress)
+    : playerControls();
   const player=game.cars[0],hadBoost=player.boost>0,hadSplash=player.splash>0;
   stepCars(game.cars,game.track,dt,scripted,game.raceTime,game.cars[0].progress);
   if(!hadBoost&&player.boost>0)audio.boost();

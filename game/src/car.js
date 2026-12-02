@@ -36,7 +36,7 @@ function onBoost(track, car) {
   });
 }
 
-function aiControls(car, cars, track, playerProgress) {
+export function aiControls(car, cars, track, playerProgress) {
   const nearest = track.nearest(car, car.nearestIndex);
   const speed = Math.hypot(car.vx, car.vy);
   let line = car.line;
